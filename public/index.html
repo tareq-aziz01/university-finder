@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>University Finder</title>
+  <style>
+    body{font-family:system-ui,Segoe UI,Roboto,Arial;margin:20px}
+    input,button{padding:8px;margin:4px}
+    .card{border:1px solid #ddd;padding:10px;margin:8px 0;border-radius:6px}
+  </style>
+</head>
+<body>
+  <h1>University Finder</h1>
+  <div>
+    <input id="country" placeholder="Country (e.g. Bangladesh)" />
+    <input id="state" placeholder="State/province (optional)" />
+    <input id="name" placeholder="University name (partial ok)" />
+    <button id="search">Search</button>
+  </div>
+
+  <div id="status"></div>
+  <div id="results"></div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    $('search').addEventListener('click', async () => {
+      const country = $('country').value.trim();
+      const state = $('state').value.trim();
+      const name = $('name').value.trim();
+
+      const params = new URLSearchParams();
+      if (country) params.set('country', country);
+      if (name) params.set('name', name);
+      if (state) params.set('state', state);
+
+      $('status').textContent = 'Loading...';
+      $('results').innerHTML = '';
+
+      try {
+        const res = await fetch('/api/universities?' + params.toString());
+        if (!res.ok) throw new Error('Server error ' + res.status);
+        const data = await res.json();
+        $('status').textContent = `Found ${data.length} results`;
+
+        if (data.length === 0) {
+          $('results').innerHTML = '<p>No universities found.</p>';
+          return;
+        }
+
+        const frag = document.createDocumentFragment();
+        data.forEach(u => {
+          const div = document.createElement('div');
+          div.className = 'card';
+          const name = u.name || u.university || 'Unnamed';
+          const country = u.country || u.country_name || '';
+          const site = (u.web_pages && u.web_pages[0]) || u.website || '';
+          const state = u['state-province'] || u.state || '';
+
+          div.innerHTML = `<strong>${name}</strong> <small>(${country}${state ? ' — ' + state : ''})</small><br/>` +
+            (site ? `<a href="${site}" target="_blank">${site}</a>` : '<em>No website</em>');
+
+          frag.appendChild(div);
+        });
+
+        $('results').appendChild(frag);
+      } catch (e) {
+        console.error(e);
+        $('status').textContent = 'Error: ' + (e.message || e);
+      }
+    });
+  </script>
+</body>
+</html>
